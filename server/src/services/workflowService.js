@@ -84,13 +84,20 @@ export async function approveWorkflow(workflowId, approved, options = {}) {
     recruiterId: options.recruiter_id
   });
   const existingDocuments = workflow.context?.interviewDocuments || [];
+  const interviewSkills = options.preferred_languages?.length
+    ? options.preferred_languages
+    : workflow.context?.interviewSkills || workflow.context?.preferredLanguages || [workflow.context?.preferredLanguage || "javascript"];
   workflow.context = {
     ...workflow.context,
     interviewScheduledAt: interviewScheduledAt.toISOString(),
     interviewEndsAt: interviewEndsAt.toISOString(),
     interviewDifficulty: workflow.interview_difficulty,
     interviewTechnicalQuestionCount: options.interview_question_count ? Number(options.interview_question_count) : undefined,
-    preferredLanguage: options.preferred_language || workflow.context?.preferredLanguage || "javascript",
+    interviewSkills,
+    preferredLanguages: interviewSkills,
+    preferredLanguage: interviewSkills[0]
+      || workflow.context?.preferredLanguage
+      || "javascript",
     interviewDocuments: [...existingDocuments, ...uploadedDocuments]
   };
   const node = workflow.node_states.find((item) => item.name === "human_approval");

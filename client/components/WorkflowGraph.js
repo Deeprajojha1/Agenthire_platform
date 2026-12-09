@@ -14,7 +14,7 @@ export default function WorkflowGraph({ workflow, nodeStateSpec = {} }) {
 
   if (!states.length) {
     return (
-      <div className="flex min-h-72 items-center justify-center rounded-md border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-500">
+      <div className="flex min-h-72 items-center justify-center p-6 text-center text-sm text-slate-500">
         Workflow steps will appear here after the workflow starts.
       </div>
     );

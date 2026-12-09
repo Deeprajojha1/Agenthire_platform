@@ -18,10 +18,12 @@ export const env = {
   ASSEMBLYAI_API_KEY: process.env.ASSEMBLYAI_API_KEY || "",
   ASSEMBLYAI_UPLOAD_URL: process.env.ASSEMBLYAI_UPLOAD_URL || "https://api.assemblyai.com/v2/upload",
   ASSEMBLYAI_TRANSCRIPT_URL: process.env.ASSEMBLYAI_TRANSCRIPT_URL || "https://api.assemblyai.com/v2/transcript",
-  RESEND_API_KEY: process.env.RESEND_API_KEY || "",
-  RESEND_FROM_EMAIL: process.env.RESEND_FROM_EMAIL || "AgentHire <onboarding@resend.dev>",
-  RESEND_TEST_TO: process.env.RESEND_TEST_TO || "",
-  RESEND_TEST_REDIRECT: process.env.RESEND_TEST_REDIRECT === "true",
+  SMTP_HOST: process.env.SMTP_HOST || "",
+  SMTP_PORT: Number(process.env.SMTP_PORT || 587),
+  SMTP_SECURE: process.env.SMTP_SECURE === "true",
+  SMTP_USER: process.env.SMTP_USER || "",
+  SMTP_PASS: process.env.SMTP_PASS || "",
+  SMTP_FROM: process.env.SMTP_FROM || "",
   CLIENT_ORIGIN: process.env.CLIENT_ORIGIN || "http://localhost:3000",
   CLIENT_ORIGINS: (process.env.CLIENT_ORIGINS || process.env.CLIENT_ORIGIN || "http://localhost:3000")
     .split(",")

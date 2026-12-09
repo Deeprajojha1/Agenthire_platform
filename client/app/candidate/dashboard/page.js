@@ -104,7 +104,8 @@ export default function CandidateDashboardPage() {
 
       {data && (
         <div className="mt-4 min-h-0 flex-1 sm:mt-6">
-          <section className="flex h-full min-h-0 flex-col rounded-xl border border-teal-100 bg-white/85 p-3 shadow-sm ring-1 ring-white/70 sm:p-4">
+          <section className={`flex h-full min-h-0 flex-col ${data.applications.length === 0 ? "items-center justify-center" : "rounded-xl border border-teal-100 bg-white/85 p-3 shadow-sm ring-1 ring-white/70 sm:p-4"}`}>
+            {data.applications.length > 0 && (
             <div className="mb-4 shrink-0 flex flex-col gap-3 border-b border-slate-100 pb-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="text-sm font-semibold text-teal-700">Application List</p>
@@ -112,10 +113,11 @@ export default function CandidateDashboardPage() {
               </div>
               <span className="self-start rounded-full bg-indigo-50 px-3 py-1 text-sm font-medium text-indigo-700 shadow-sm sm:self-auto">{data.applications.length} application{data.applications.length === 1 ? "" : "s"}</span>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto pr-1 sm:pr-2">
+            )}
+            <div className={data.applications.length === 0 ? "w-full text-center" : "min-h-0 flex-1 overflow-y-auto pr-1 sm:pr-2"}>
               <div className="grid gap-4">
           {data.applications.length === 0 && (
-            <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="text-center">
               <p className="font-medium text-slate-950">{search ? "No matching applications found" : "No applications found"}</p>
               <p className="mt-1 text-sm text-slate-600">{search ? "Try a different student name, email, job title, or status." : "Applications appear here when their email matches your candidate account."}</p>
             </div>

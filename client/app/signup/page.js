@@ -11,14 +11,13 @@ import { Button } from "../../components/ui/Button.js";
 import { Input } from "../../components/ui/Input.js";
 import { InlineLoader, PageLoader } from "../../components/ui/PageLoader.js";
 import { getAuthRoleFallback, rememberAuthRole } from "../../lib/authRole.js";
-import { useAuthStore } from "../../store/authStore.js";
+import { candidateSignup, signup } from "../../store/auth/authSlice.js";
+import { useAppDispatch } from "../../store/hooks.js";
 
 export default function SignupPage() {
   const router = useRouter();
-  const signup = useAuthStore((state) => state.signup);
-  const candidateSignup = useAuthStore((state) => state.candidateSignup);
+  const dispatch = useAppDispatch();
   const [role, setRole] = useState("recruiter");
-  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -37,7 +36,6 @@ export default function SignupPage() {
   async function submit(event) {
     event.preventDefault();
     setLoading(true);
-    setError("");
     const form = new FormData(event.currentTarget);
     try {
       const payload = {
@@ -46,18 +44,17 @@ export default function SignupPage() {
         password: String(form.get("password") || "")
       };
       if (role === "candidate") {
-        await candidateSignup(payload);
+        await dispatch(candidateSignup(payload)).unwrap();
         setRedirecting(true);
         toast.success("Candidate account created");
         router.replace("/candidate/dashboard");
         return;
       }
-      await signup(payload);
+      await dispatch(signup(payload)).unwrap();
       setRedirecting(true);
       toast.success("Recruiter account created");
       router.replace("/dashboard");
     } catch (err) {
-      setError(err.message);
       toast.error(err.message);
       setLoading(false);
     }
@@ -135,11 +132,6 @@ export default function SignupPage() {
               </div>
             </div>
           </div>
-          {error && (
-            <div className="mt-6 rounded-lg bg-red-500/10 border border-red-500/30 p-4 text-sm text-red-300">
-              {error}
-            </div>
-          )}
           <button 
             disabled={loading}
             className="mt-6 w-full bg-gradient-to-r from-teal-500 to-teal-600 hover:from-teal-600 hover:to-teal-700 disabled:from-slate-600 disabled:to-slate-700 text-white font-semibold py-2.5 rounded-lg transition-all shadow-lg hover:shadow-xl disabled:cursor-not-allowed"

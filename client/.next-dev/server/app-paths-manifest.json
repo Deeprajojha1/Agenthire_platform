@@ -1,10 +1,7 @@
 {
-  "/page": "app/page.js",
-  "/login/page": "app/login/page.js",
-  "/signup/page": "app/signup/page.js",
-  "/dashboard/jobs/page": "app/dashboard/jobs/page.js",
-  "/candidate/dashboard/page": "app/candidate/dashboard/page.js",
-  "/candidate/jobs/page": "app/candidate/jobs/page.js",
+  "/dashboard/candidates/page": "app/dashboard/candidates/page.js",
+  "/dashboard/page": "app/dashboard/page.js",
+  "/candidate/interviews/[id]/page": "app/candidate/interviews/[id]/page.js",
   "/candidate/interviews/page": "app/candidate/interviews/page.js",
-  "/candidate/notifications/page": "app/candidate/notifications/page.js"
+  "/dashboard/workflows/page": "app/dashboard/workflows/page.js"
 }

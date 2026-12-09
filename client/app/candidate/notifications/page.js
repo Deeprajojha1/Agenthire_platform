@@ -55,7 +55,7 @@ function WorkflowFlow({ workflow, nodeStateSpec }) {
 
   if (!states.length) {
     return (
-      <div className="flex h-72 items-center justify-center rounded-md border border-dashed border-slate-300 bg-white text-sm text-slate-500">
+      <div className="flex h-72 items-center justify-center text-center text-sm text-slate-500">
         Workflow will appear after the application starts processing.
       </div>
     );
@@ -113,13 +113,14 @@ export default function CandidateNotificationsPage() {
       {error && <p className="mt-6 rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
       {data && (
-        <div className="mt-4 min-h-0 flex-1 overflow-y-auto pr-1 sm:mt-6 sm:pr-2">
+        <div className={`mt-4 min-h-0 flex-1 ${activeApplication ? "overflow-y-auto pr-1 sm:mt-6 sm:pr-2" : "flex items-center justify-center"}`}>
+          {activeApplication ? (
           <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
               <div>
                 <p className="text-sm font-medium text-teal-700">Application Workflow</p>
                 <h2 className="mt-1 text-lg font-semibold text-slate-950">
-                  {activeApplication?.application?.job?.title || "No application selected"}
+                  {activeApplication.application?.job?.title || "Application"}
                 </h2>
                 {activeApplication && (
                   <p className="mt-1 text-sm text-slate-600">
@@ -181,7 +182,12 @@ export default function CandidateNotificationsPage() {
               </div>
             )}
           </section>
-
+          ) : (
+            <div className="text-center">
+              <p className="font-medium text-slate-950">No notifications available yet.</p>
+              <p className="mt-1 text-sm text-slate-600">Notifications will appear here when your application status changes.</p>
+            </div>
+          )}
         </div>
       )}
     </section>

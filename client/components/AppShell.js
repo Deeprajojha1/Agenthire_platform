@@ -6,7 +6,8 @@ import { useEffect, useState } from "react";
 import { BriefcaseBusiness, ChartBar, GitBranch, LayoutDashboard, LogOut, Menu, UserRound, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { api, clearToken, getToken } from "../lib/api.js";
-import { useAuthStore } from "../store/authStore.js";
+import { logout as logoutAction, selectAuthUser } from "../store/auth/authSlice.js";
+import { useAppDispatch, useAppSelector } from "../store/hooks.js";
 import { Button } from "./ui/Button.js";
 import { PageLoader } from "./ui/PageLoader.js";
 
@@ -41,8 +42,8 @@ function NavLinks({ pathname, onNavigate }) {
 export default function AppShell({ children }) {
   const pathname = usePathname();
   const router = useRouter();
-  const cachedUser = useAuthStore((state) => state.user);
-  const clearAuthState = useAuthStore((state) => state.logout);
+  const dispatch = useAppDispatch();
+  const cachedUser = useAppSelector(selectAuthUser);
   const [ready, setReady] = useState(false);
   const [user, setUser] = useState(cachedUser);
   const [open, setOpen] = useState(false);
@@ -52,7 +53,7 @@ export default function AppShell({ children }) {
     router.prefetch("/login");
 
     function handleSessionExpired() {
-      clearToken();
+      dispatch(logoutAction());
       router.replace("/login");
     }
 
@@ -84,7 +85,7 @@ export default function AppShell({ children }) {
       mounted = false;
       window.removeEventListener("agenthire:session-expired", handleSessionExpired);
     };
-  }, [cachedUser, router]);
+  }, [cachedUser, dispatch, router]);
 
   function handleNavigate(href, event) {
     setOpen(false);
@@ -95,7 +96,7 @@ export default function AppShell({ children }) {
   }
 
   function logout() {
-    clearAuthState();
+    dispatch(logoutAction());
     toast.success("Logged out");
     router.replace("/login");
   }

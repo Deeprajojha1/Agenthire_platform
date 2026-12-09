@@ -13,13 +13,6 @@ function formatDate(value) {
   return new Intl.DateTimeFormat("en", { day: "2-digit", month: "short", year: "numeric" }).format(new Date(value));
 }
 
-function isExpired(value) {
-  if (!value) return false;
-  const deadline = new Date(value);
-  deadline.setHours(23, 59, 59, 999);
-  return deadline.getTime() < Date.now();
-}
-
 export default function CandidateJobsPage() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
@@ -88,10 +81,10 @@ export default function CandidateJobsPage() {
       {error && <p className="mt-6 rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
       {data && (
-        <div className="mt-4 min-h-0 flex-1 overflow-y-auto pr-1 sm:mt-6 sm:pr-2">
+        <div className={`mt-4 min-h-0 flex-1 ${data.jobs.length === 0 ? "flex items-center justify-center" : "overflow-y-auto pr-1 sm:mt-6 sm:pr-2"}`}>
         <div className="grid gap-4 lg:grid-cols-2">
           {data.jobs.length === 0 && (
-            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-2">
+            <div className="text-center lg:col-span-2">
               <p className="font-medium text-slate-950">{search ? "No matching jobs found" : "No published jobs found"}</p>
               <p className="mt-1 text-sm text-slate-600">{search ? "Try a different job title, skill, or description." : "Recruiter-published jobs will appear here."}</p>
             </div>
@@ -100,7 +93,7 @@ export default function CandidateJobsPage() {
             <div key={job.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm ring-1 ring-transparent transition hover:border-teal-200 hover:shadow-md hover:ring-teal-100 sm:p-5">
               {(() => {
                 const alreadySubmitted = submittedJobs.has(job.id);
-                const missedDeadline = !job.already_applied && !alreadySubmitted && isExpired(job.application_deadline);
+                const missedDeadline = !job.already_applied && !alreadySubmitted && job.missed_deadline;
                 return (
                   <>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">

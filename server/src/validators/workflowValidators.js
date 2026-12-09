@@ -16,7 +16,14 @@ export const approveWorkflowSchema = z.object({
   interview_ends_at: z.string().datetime().optional(),
   interview_difficulty: z.enum(["starter", "standard", "advanced", "expert"]).optional(),
   interview_question_count: z.preprocess((value) => value === "" || value == null ? undefined : Number(value), z.number().int().min(1).max(50).optional()),
-  preferred_language: z.string().trim().min(1).max(40).optional()
+  preferred_languages: z.preprocess((value) => {
+    if (typeof value !== "string") return value;
+    try {
+      return JSON.parse(value);
+    } catch {
+      return value.split(",").map((item) => item.trim()).filter(Boolean);
+    }
+  }, z.array(z.string().trim().min(1).max(80)).max(20).optional())
 }).superRefine((value, ctx) => {
   if (value.approved && !value.interview_scheduled_at) {
     ctx.addIssue({

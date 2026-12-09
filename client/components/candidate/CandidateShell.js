@@ -7,7 +7,8 @@ import { Bell, BriefcaseBusiness, CalendarClock, LayoutDashboard, LogOut, Menu, 
 import { toast } from "sonner";
 import { api, clearToken, getToken } from "../../lib/api.js";
 import { rememberAuthRole } from "../../lib/authRole.js";
-import { useAuthStore } from "../../store/authStore.js";
+import { logout as logoutAction, selectAuthUser } from "../../store/auth/authSlice.js";
+import { useAppDispatch, useAppSelector } from "../../store/hooks.js";
 import { Button } from "../ui/Button.js";
 import { PageLoader } from "../ui/PageLoader.js";
 
@@ -51,8 +52,8 @@ function goToCandidateLogin(router) {
 export default function CandidateShell({ children }) {
   const pathname = usePathname();
   const router = useRouter();
-  const cachedUser = useAuthStore((state) => state.user);
-  const clearAuthState = useAuthStore((state) => state.logout);
+  const dispatch = useAppDispatch();
+  const cachedUser = useAppSelector(selectAuthUser);
   const [ready, setReady] = useState(false);
   const [user, setUser] = useState(candidateSessionUser || cachedUser);
   const [sessionError, setSessionError] = useState("");
@@ -67,7 +68,7 @@ export default function CandidateShell({ children }) {
     function handleSessionExpired() {
       candidateSessionVerified = false;
       candidateSessionUser = null;
-      clearToken();
+      dispatch(logoutAction());
       goToCandidateLogin(router);
     }
 
@@ -122,7 +123,7 @@ export default function CandidateShell({ children }) {
       window.clearTimeout(timeout);
       window.removeEventListener("agenthire:session-expired", handleSessionExpired);
     };
-  }, [cachedUser, isAuthPage, router]);
+  }, [cachedUser, dispatch, isAuthPage, router]);
 
   function navigate() {
     setOpen(false);
@@ -132,7 +133,7 @@ export default function CandidateShell({ children }) {
     setLoggingOut(true);
     candidateSessionVerified = false;
     candidateSessionUser = null;
-    clearAuthState();
+    dispatch(logoutAction());
     toast.success("Logged out");
     goToCandidateLogin(router);
   }

@@ -28,7 +28,7 @@ const difficultyFixedCounts = {
   expert: 7
 };
 
-const languages = ["javascript", "typescript", "python", "java", "c++"];
+const defaultLanguages = ["javascript", "typescript", "python", "java", "c++"];
 
 function formatDateTime(value) {
   if (!value) return "Not set";
@@ -53,7 +53,8 @@ export default function WorkflowsPage() {
   const [interviewEndTime, setInterviewEndTime] = useState("");
   const [interviewDifficulty, setInterviewDifficulty] = useState("standard");
   const [interviewQuestionCount, setInterviewQuestionCount] = useState("");
-  const [preferredLanguage, setPreferredLanguage] = useState("javascript");
+  const [preferredLanguages, setPreferredLanguages] = useState(["javascript"]);
+  const [interviewTechnologies, setInterviewTechnologies] = useState([]);
   const [interviewDocuments, setInterviewDocuments] = useState([]);
   const [minimumInterviewTime, setMinimumInterviewTime] = useState("");
   const [reviewNote, setReviewNote] = useState("");
@@ -102,7 +103,7 @@ export default function WorkflowsPage() {
           body.set("interview_scheduled_at", scheduledAt);
           body.set("interview_ends_at", endsAt);
           body.set("interview_difficulty", difficulty);
-          body.set("preferred_language", preferredLanguage);
+          body.set("preferred_languages", JSON.stringify(preferredLanguages));
           if (interviewQuestionCount) body.set("interview_question_count", interviewQuestionCount);
         }
         interviewDocuments.forEach((file) => body.append("interview_documents", file));
@@ -116,7 +117,7 @@ export default function WorkflowsPage() {
             interview_scheduled_at: scheduledAt,
             interview_ends_at: endsAt,
             interview_difficulty: difficulty,
-            preferred_language: preferredLanguage,
+            preferred_languages: preferredLanguages,
             ...(interviewQuestionCount ? { interview_question_count: Number(interviewQuestionCount) } : {})
           } : {})
         })
@@ -130,7 +131,7 @@ export default function WorkflowsPage() {
     }
   }
 
-  function openApprovalModal(workflow) {
+  async function openApprovalModal(workflow) {
     const nextHour = new Date();
     nextHour.setMinutes(0, 0, 0);
     nextHour.setHours(nextHour.getHours() + 1);
@@ -140,14 +141,37 @@ export default function WorkflowsPage() {
     setInterviewEndTime(toDateTimeLocalValue(workflow.interview_ends_at || workflow.context?.interviewEndsAt ? new Date(workflow.interview_ends_at || workflow.context?.interviewEndsAt) : nextEnd));
     setInterviewDifficulty(workflow.interview_difficulty || workflow.context?.interviewDifficulty || "standard");
     setInterviewQuestionCount(workflow.context?.interviewTechnicalQuestionCount || workflow.context?.interviewQuestionCount || "");
-    setPreferredLanguage(workflow.context?.preferredLanguage || "javascript");
+    const initialTechnologies = workflow.job_id?.required_skills || [];
+    setInterviewTechnologies(initialTechnologies);
+    const savedLanguages = workflow.context?.preferredLanguages || [workflow.context?.preferredLanguage].filter(Boolean);
+    setPreferredLanguages(initialTechnologies.length
+      ? savedLanguages.filter((language) => initialTechnologies.includes(language))
+      : savedLanguages.length ? savedLanguages : ["javascript"]);
     setInterviewDocuments([]);
     setApprovalAction(workflow);
+    const jobId = workflow.job_id?._id || workflow.job_id;
+    if (jobId && initialTechnologies.length === 0) {
+      try {
+        const job = await api(`/jobs/${jobId}`);
+        const requiredTechnologies = job.required_skills || [];
+        setInterviewTechnologies(requiredTechnologies);
+        setPreferredLanguages((current) => {
+          const matchingSavedLanguages = savedLanguages.filter((language) => requiredTechnologies.includes(language));
+          return matchingSavedLanguages.length ? matchingSavedLanguages : requiredTechnologies.length ? [requiredTechnologies[0]] : current;
+        });
+      } catch (error) {
+        toast.error(error.message || "Unable to load the job's required technologies");
+      }
+    }
   }
 
   async function submitApproval(event) {
     event.preventDefault();
     if (!approvalAction || !interviewTime || !interviewEndTime) return;
+    if (preferredLanguages.length === 0) {
+      toast.error("Select at least one preferred technology");
+      return;
+    }
     const start = new Date(interviewTime);
     const end = new Date(interviewEndTime);
     if (end.getTime() <= start.getTime()) {
@@ -167,6 +191,16 @@ export default function WorkflowsPage() {
     } finally {
       setApproving(false);
     }
+  }
+
+  const preferredLanguageOptions = interviewTechnologies.length
+    ? interviewTechnologies
+    : defaultLanguages;
+
+  function togglePreferredLanguage(language) {
+    setPreferredLanguages((current) => current.includes(language)
+      ? current.filter((item) => item !== language)
+      : [...current, language]);
   }
 
   async function retry(id) {
@@ -283,7 +317,7 @@ export default function WorkflowsPage() {
             </div>
           ))}
           {!isLoading && !loadError && workflows.length === 0 && (
-            <div className="rounded-md border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-500">
+            <div className="p-6 text-center text-sm text-slate-500">
               No workflows found.
             </div>
           )}
@@ -530,17 +564,26 @@ export default function WorkflowsPage() {
                   Total will be {(Number(interviewQuestionCount) || difficultyDefaults[interviewDifficulty]) + difficultyFixedCounts[interviewDifficulty]} with policy-based intro, behavioral, and coding questions.
                 </span>
               </label>
-              <label htmlFor="preferred-language" className="block text-sm font-medium text-slate-700">
-                Preferred language
-                <select
-                  id="preferred-language"
-                  value={preferredLanguage}
-                  onChange={(event) => setPreferredLanguage(event.target.value)}
-                  className="mt-2 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm outline-none transition focus:border-teal-700 focus:ring-2 focus:ring-teal-100"
-                >
-                  {languages.map((language) => <option key={language} value={language}>{language}</option>)}
-                </select>
-              </label>
+              <fieldset className="block text-sm font-medium text-slate-700">
+                <legend>Preferred technologies</legend>
+                <p className="mt-1 text-xs font-normal text-slate-500">Select one or more technologies from this job&apos;s required skills.</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {preferredLanguageOptions.map((language) => {
+                    const selected = preferredLanguages.includes(language);
+                    return (
+                      <label key={language} className={`cursor-pointer rounded-md border px-3 py-2 text-sm font-medium transition ${selected ? "border-teal-600 bg-teal-50 text-teal-800" : "border-slate-300 bg-white text-slate-700 hover:border-teal-300"}`}>
+                        <input
+                          type="checkbox"
+                          checked={selected}
+                          onChange={() => togglePreferredLanguage(language)}
+                          className="sr-only"
+                        />
+                        {language}
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
             </div>
             <div className="mt-5 rounded-md border border-dashed border-slate-300 bg-slate-50 p-4">
               <label htmlFor="interview-documents" className="flex cursor-pointer items-center gap-3 text-sm font-medium text-slate-700">

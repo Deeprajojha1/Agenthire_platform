@@ -38,10 +38,11 @@ export default function CandidateInterviewsPage() {
       {error && <p className="mt-6 rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
       {data && (
-        <div className="mt-4 min-h-0 flex-1 space-y-4 overflow-y-auto pr-1 sm:mt-6 sm:pr-2">
+        <div className={`mt-4 min-h-0 flex-1 ${applications.length === 0 ? "flex items-center justify-center" : "space-y-4 overflow-y-auto pr-1 sm:mt-6 sm:pr-2"}`}>
           {applications.length === 0 && (
-            <div className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-600 shadow-sm">
-              Interview status will appear here after you submit an application.
+            <div className="text-center text-sm text-slate-600">
+              <p className="font-medium text-slate-950">No interviews scheduled yet.</p>
+              <p className="mt-1">Submit an application to track your interview status here.</p>
             </div>
           )}
 

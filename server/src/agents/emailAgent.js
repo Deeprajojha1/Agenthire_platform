@@ -1,5 +1,5 @@
 import { loadSpec } from "../utils/specLoader.js";
-import { sendEmail } from "../emails/resendClient.js";
+import { sendEmail } from "../emails/mailClient.js";
 
 function formatDate(value) {
   if (!value) return "To be shared";

@@ -12,8 +12,23 @@ import { formatDateTime, interviewInfo, toneClasses } from "../interviewHelpers.
 const starterCode = {
   javascript: `function solution() {\n  // Write your answer here\n}\n`,
   typescript: `function solution(): void {\n  // Write your answer here\n}\n`,
-  python: `def solution():\n    # Write your answer here\n    pass\n`
+  python: `def solution():\n    # Write your answer here\n    pass\n`,
+  java: `class Solution {\n  // Write your answer here\n}\n`,
+  "c++": `#include <iostream>\nusing namespace std;\n\nint main() {\n  // Write your answer here\n  return 0;\n}\n`
 };
+
+const supportedCodeLanguages = ["javascript", "typescript", "python", "java", "c++"];
+
+function normalizeCodeLanguage(value) {
+  const language = String(value || "").trim().toLowerCase();
+  if (language === "c" || language === "cpp" || language === "c plus plus") return "c++";
+  return supportedCodeLanguages.includes(language) ? language : "";
+}
+
+function selectedCodeLanguages(values) {
+  const languages = [...new Set((values || []).map(normalizeCodeLanguage).filter(Boolean))];
+  return languages.length ? languages : ["javascript"];
+}
 
 function formatDuration(ms) {
   const totalSeconds = Math.max(0, Math.floor(ms / 1000));
@@ -57,6 +72,24 @@ export default function CandidateInterviewQuestionsPage() {
       .catch((err) => setError(err.message));
   }, []);
 
+  useEffect(() => () => {
+    window.speechSynthesis?.cancel();
+  }, []);
+
+  function playBrowserVoice(text) {
+    if (!text || !("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
+      return false;
+    }
+
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = navigator.language || "en-US";
+    utterance.rate = 0.95;
+    utterance.onerror = () => setStatusMessage("Audio playback is unavailable. Please use the text question.");
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utterance);
+    return true;
+  }
+
   function changeLanguage(nextLanguage) {
     setLanguage(nextLanguage);
     setCode(starterCode[nextLanguage] || "");
@@ -70,7 +103,6 @@ export default function CandidateInterviewQuestionsPage() {
         method: "POST",
         body: JSON.stringify({
           difficulty: fixedDifficulty,
-          preferred_language: language,
           microphone_ready: micReady,
           camera_ready: cameraReady
         })
@@ -96,7 +128,15 @@ export default function CandidateInterviewQuestionsPage() {
         questions: current.questions.map((item) => item.id === nextQuestion.id ? nextQuestion : item)
       }));
       if (nextQuestion.audio_url) {
-        new Audio(nextQuestion.audio_url).play().catch(() => setStatusMessage("Audio playback was blocked. Please use the text question."));
+        new Audio(nextQuestion.audio_url).play().catch(() => {
+          if (playBrowserVoice(nextQuestion.prompt)) {
+            setStatusMessage("Playing the question using your browser's voice.");
+          } else {
+            setStatusMessage("Audio playback was blocked. Please use the text question.");
+          }
+        });
+      } else if (playBrowserVoice(nextQuestion.prompt)) {
+        setStatusMessage("Playing the question using your browser's voice.");
       } else {
         setStatusMessage("Voice audio is unavailable. Please use the text question.");
       }
@@ -179,6 +219,13 @@ export default function CandidateInterviewQuestionsPage() {
   const Icon = info?.Icon;
   const activeQuestion = interview?.questions?.[currentIndex];
   const fixedDifficulty = item?.interview?.difficulty || item?.workflow?.interview_difficulty || item?.workflow?.context?.interviewDifficulty || info?.difficulty || "standard";
+  const codingLanguageOptions = selectedCodeLanguages(
+    interview?.preferred_languages
+      || item?.interview?.preferred_languages
+      || item?.workflow?.context?.preferredLanguages
+      || [interview?.preferred_language || item?.interview?.preferred_language]
+  );
+  const codingLanguageKey = codingLanguageOptions.join("|");
   const interviewEndsAt = interview?.ends_at || info?.endsAt || null;
   const remainingMs = interviewEndsAt ? new Date(interviewEndsAt).getTime() - now : null;
   const timerActive = interview?.status === "in_progress" && typeof remainingMs === "number";
@@ -187,11 +234,19 @@ export default function CandidateInterviewQuestionsPage() {
   useEffect(() => {
     if (!item?.interview || interview) return;
     setInterview(item.interview);
-    const nextLanguage = item.interview.preferred_language || "javascript";
+    const availableLanguages = codingLanguageKey ? codingLanguageKey.split("|") : ["javascript"];
+    const nextLanguage = normalizeCodeLanguage(item.interview.preferred_language) || availableLanguages[0];
     setLanguage(nextLanguage);
     setCode(starterCode[nextLanguage] || "");
     setCurrentIndex(Math.min(item.interview.answers?.length || 0, Math.max((item.interview.questions?.length || 1) - 1, 0)));
-  }, [interview, item]);
+  }, [codingLanguageKey, interview, item]);
+
+  useEffect(() => {
+    if (interview || !item) return;
+    const nextLanguage = codingLanguageKey ? codingLanguageKey.split("|")[0] : "javascript";
+    setLanguage(nextLanguage);
+    setCode(starterCode[nextLanguage] || "");
+  }, [codingLanguageKey, interview, item]);
 
   useEffect(() => {
     if (!timeEnded || autoCompleting || !interview?._id) return;
@@ -394,9 +449,9 @@ export default function CandidateInterviewQuestionsPage() {
                         <div className="flex flex-col gap-3 border-b border-slate-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
                           <p className="text-sm font-semibold text-slate-900">Code Editor</p>
                           <select value={language} onChange={(event) => changeLanguage(event.target.value)} className="h-9 rounded-md border border-slate-300 bg-white px-3 text-sm outline-none transition focus:border-teal-700 focus:ring-2 focus:ring-teal-100">
-                            <option value="javascript">JavaScript</option>
-                            <option value="typescript">TypeScript</option>
-                            <option value="python">Python</option>
+                            {codingLanguageOptions.map((option) => (
+                              <option key={option} value={option}>{option === "c++" ? "C++" : option[0].toUpperCase() + option.slice(1)}</option>
+                            ))}
                           </select>
                         </div>
                         <Textarea

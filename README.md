@@ -445,10 +445,12 @@ ASSEMBLYAI_API_KEY=
 ASSEMBLYAI_UPLOAD_URL=https://api.assemblyai.com/v2/upload
 ASSEMBLYAI_TRANSCRIPT_URL=https://api.assemblyai.com/v2/transcript
 
-RESEND_API_KEY=
-RESEND_FROM_EMAIL=AgentHire <onboarding@resend.dev>
-RESEND_TEST_TO=
-RESEND_TEST_REDIRECT=false
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=your-email@gmail.com
+SMTP_PASS=your-google-app-password
+SMTP_FROM=AgentHire <your-email@gmail.com>
 ```
 
 Create `client/.env.local`:

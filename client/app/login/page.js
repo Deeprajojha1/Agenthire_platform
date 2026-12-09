@@ -11,12 +11,12 @@ import { Button } from "../../components/ui/Button.js";
 import { Input } from "../../components/ui/Input.js";
 import { InlineLoader, PageLoader } from "../../components/ui/PageLoader.js";
 import { getAuthRoleFallback, rememberAuthRole } from "../../lib/authRole.js";
-import { useAuthStore } from "../../store/authStore.js";
+import { candidateLogin, login } from "../../store/auth/authSlice.js";
+import { useAppDispatch } from "../../store/hooks.js";
 
 export default function LoginPage() {
   const router = useRouter();
-  const login = useAuthStore((state) => state.login);
-  const candidateLogin = useAuthStore((state) => state.candidateLogin);
+  const dispatch = useAppDispatch();
   const [role, setRole] = useState("recruiter");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -45,13 +45,13 @@ export default function LoginPage() {
         password: String(form.get("password") || "")
       };
       if (role === "candidate") {
-        await candidateLogin(payload);
+        await dispatch(candidateLogin(payload)).unwrap();
         setRedirecting(true);
         toast.success("Welcome back");
         router.replace("/candidate/dashboard");
         return;
       }
-      await login(payload);
+      await dispatch(login(payload)).unwrap();
       setRedirecting(true);
       toast.success("Welcome back");
       router.replace("/dashboard");

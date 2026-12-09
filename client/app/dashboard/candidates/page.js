@@ -98,7 +98,8 @@ export default function CandidatesPage() {
         </div>
       </div>
 
-      <div className="mt-6 overflow-hidden rounded-md border border-slate-200 bg-white">
+      <div className={`mt-6 ${filteredCandidates.length === 0 ? "flex min-h-[calc(100vh-14rem)] items-center justify-center" : "overflow-hidden rounded-md border border-slate-200 bg-white"}`}>
+        {filteredCandidates.length > 0 && (
         <div className="grid gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3 text-xs font-semibold uppercase text-slate-500 md:grid-cols-[1fr_1fr_120px_120px_100px]">
           <span>Candidate</span>
           <span>Job</span>
@@ -106,7 +107,8 @@ export default function CandidatesPage() {
           <span>Status</span>
           <span>Control</span>
         </div>
-        <div className="max-h-[calc(100vh-15rem)] overflow-y-auto">
+        )}
+        <div className={filteredCandidates.length === 0 ? "text-center" : "max-h-[calc(100vh-15rem)] overflow-y-auto"}>
           {filteredCandidates.map((candidate) => (
             <div key={candidate._id} className="grid gap-2 border-b border-slate-100 p-4 text-sm last:border-b-0 md:grid-cols-[1fr_1fr_120px_120px_100px] md:items-center">
               <span>
@@ -129,7 +131,7 @@ export default function CandidatesPage() {
             </div>
           ))}
           {filteredCandidates.length === 0 && (
-            <div className="p-8 text-center text-sm text-slate-500">
+            <div className="text-center text-sm text-slate-500">
               {candidates.length === 0 ? "No candidates submitted yet." : "No candidates match your search."}
             </div>
           )}

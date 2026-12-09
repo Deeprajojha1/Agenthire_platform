@@ -119,7 +119,7 @@ export default function JobsPage() {
           <p className="mt-1 break-all">{copiedLink}</p>
         </div>
       )}
-      <div className="mt-4 min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
+      <div className={`mt-4 min-h-0 flex-1 ${filteredJobs.length === 0 ? "flex items-center justify-center" : "space-y-3 overflow-y-auto pr-1"}`}>
         {filteredJobs.map((job) => (
           <div key={job._id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm ring-1 ring-transparent transition hover:border-teal-200 hover:shadow-md hover:ring-teal-100">
             <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
@@ -143,7 +143,7 @@ export default function JobsPage() {
           </div>
         ))}
         {filteredJobs.length === 0 && (
-          <div className="rounded-md border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
+          <div className="p-8 text-center text-sm text-slate-500">
             {jobs.length === 0 ? "No jobs created yet." : "No jobs match your search."}
           </div>
         )}

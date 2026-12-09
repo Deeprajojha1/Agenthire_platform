@@ -132,7 +132,7 @@ export default function CandidateApplicationPage() {
             <div className="rounded-md border border-slate-200 bg-white p-6">
               <h2 className="text-lg font-semibold text-slate-950">Timeline</h2>
               <div className="scrollbar-hidden mt-4 max-h-80 space-y-3 overflow-y-auto pr-2">
-                {data.timeline.length === 0 && <p className="text-sm text-slate-600">No workflow events yet.</p>}
+                {data.timeline.length === 0 && <p className="text-center text-sm text-slate-600">No workflow events yet.</p>}
                 {data.timeline.map((item) => (
                   <div key={item.id} className="border-l-2 border-teal-200 pl-3">
                     <p className="text-sm font-semibold capitalize text-slate-950">{item.event.replaceAll("_", " ")}</p>

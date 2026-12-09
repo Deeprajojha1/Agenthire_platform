@@ -15,7 +15,7 @@ export async function approveWorkflow(req, res) {
     interview_ends_at: req.body.interview_ends_at,
     interview_difficulty: req.body.interview_difficulty,
     interview_question_count: req.body.interview_question_count,
-    preferred_language: req.body.preferred_language,
+    preferred_languages: req.body.preferred_languages,
     files: req.files,
     recruiter_id: req.user?._id
   }));

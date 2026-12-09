@@ -123,7 +123,27 @@ function jobMatchesSearch(job, query) {
   return fields.some((field) => String(field || "").toLowerCase().includes(value));
 }
 
-function jobSummary(job, appliedJobIds) {
+function deadlineHasPassed(job) {
+  if (!job.application_deadline) return false;
+
+  const deadline = new Date(job.application_deadline);
+  deadline.setHours(23, 59, 59, 999);
+  return deadline.getTime() < Date.now();
+}
+
+function candidateExistedByDeadline(job, user) {
+  if (!job.application_deadline || !user?.created_at) return false;
+
+  const deadline = new Date(job.application_deadline);
+  deadline.setHours(23, 59, 59, 999);
+  return new Date(user.created_at).getTime() <= deadline.getTime();
+}
+
+function missedDeadlineForCandidate(job, user) {
+  return deadlineHasPassed(job) && candidateExistedByDeadline(job, user);
+}
+
+function jobSummary(job, appliedJobIds, user) {
   const id = job._id.toString();
   return {
     id: job._id,
@@ -134,7 +154,8 @@ function jobSummary(job, appliedJobIds) {
     min_experience: job.min_experience,
     application_deadline: job.application_deadline,
     created_at: job.created_at,
-    already_applied: appliedJobIds.has(id)
+    already_applied: appliedJobIds.has(id),
+    missed_deadline: missedDeadlineForCandidate(job, user)
   };
 }
 
@@ -187,7 +208,13 @@ export async function jobs(user, search = "") {
   const appliedJobIds = new Set(applications.map(({ candidate }) => candidate.job_id?._id?.toString()).filter(Boolean));
   const jobs = await Job.find().sort({ created_at: -1 });
   return {
-    jobs: jobs.filter((job) => jobMatchesSearch(job, search)).map((job) => jobSummary(job, appliedJobIds))
+    jobs: jobs
+      .filter((job) => {
+        const applied = appliedJobIds.has(job._id.toString());
+        return applied || !deadlineHasPassed(job) || candidateExistedByDeadline(job, user);
+      })
+      .filter((job) => jobMatchesSearch(job, search))
+      .map((job) => jobSummary(job, appliedJobIds, user))
   };
 }
 

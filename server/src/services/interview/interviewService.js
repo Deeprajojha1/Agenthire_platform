@@ -63,11 +63,14 @@ function uniqueValues(values) {
   return [...new Set(values.map((value) => String(value || "").trim()).filter(Boolean))];
 }
 
-function candidateSkills({ parsedResume, job }) {
+function interviewSkills({ selectedSkills, parsedResume, job }) {
+  const recruiterSelection = uniqueValues(selectedSkills || []);
+  if (recruiterSelection.length) return recruiterSelection;
   return uniqueValues([
-    ...(parsedResume?.skills || []),
+    // Job skills are only used when the recruiter has not selected a scope.
     ...(job?.required_skills || []),
-    ...(job?.preferred_skills || [])
+    ...(job?.preferred_skills || []),
+    ...(parsedResume?.skills || [])
   ]);
 }
 
@@ -104,22 +107,14 @@ function skillQuestion(skill, role, index) {
   ][index % 3];
 }
 
-function generatedTechnicalQuestions(material) {
-  return (Array.isArray(material?.questions) ? material.questions : [])
-    .filter((question) => {
-      const value = String(question || "").toLowerCase();
-      return value.includes("how") || value.includes("explain") || value.includes("design") || value.includes("optimize") || value.includes("debug") || value.includes("implement");
-    });
-}
-
 function questionSource(source = "general_knowledge", extra = {}) {
   return { source, ...extra };
 }
 
-function documentQuestion(chunk, role, index) {
+function documentQuestion(chunk, role, skill, index) {
   const text = String(chunk.text || "").replace(/\s+/g, " ").trim().slice(0, 260);
   return {
-    prompt: `Based on ${chunk.fileName || "the uploaded interview document"}, explain how you would apply this guidance in a ${role} project: "${text}"`,
+    prompt: `For the ${skill} requirement, based on ${chunk.fileName || "the uploaded interview document"}, explain how you would apply this guidance in a ${role} project: "${text}"`,
     ...questionSource("interview_document", {
       documentName: chunk.fileName,
       chunkId: `${chunk.documentId || chunk.id || "chunk"}-${chunk.chunk_index ?? index}`,
@@ -174,11 +169,13 @@ function questionPlan(difficulty, technicalOverrideCount) {
   return target;
 }
 
-function baseQuestions({ material, role, difficulty, language, parsedResume, job, retrievedChunks = [], questionCount }) {
+function baseQuestions({ role, difficulty, language, preferredLanguages = [], selectedSkills = [], parsedResume, job, retrievedChunks = [], questionCount }) {
   const target = questionPlan(difficulty, questionCount);
-  const skills = candidateSkills({ parsedResume, job });
+  const skills = interviewSkills({ selectedSkills, parsedResume, job });
   const primarySkills = skills.length ? skills : ["JavaScript", "React", "Node.js"];
-  const generated = generatedTechnicalQuestions(material);
+  const codingLanguages = uniqueValues(preferredLanguages).length
+    ? uniqueValues(preferredLanguages)
+    : [language || "javascript"];
   const documentTechnicalTarget = retrievedChunks.length ? Math.ceil((target.technical || 0) * 0.7) : 0;
   const questions = [
     {
@@ -193,15 +190,12 @@ function baseQuestions({ material, role, difficulty, language, parsedResume, job
   for (let index = 0; index < technicalCount; index += 1) {
     const skill = primarySkills[index % primarySkills.length];
     const docChunk = index < documentTechnicalTarget ? retrievedChunks[index % retrievedChunks.length] : null;
-    const docQuestion = docChunk ? documentQuestion(docChunk, role, index) : null;
+    const docQuestion = docChunk ? documentQuestion(docChunk, role, skill, index) : null;
     questions.push({
       id: `technical-${index + 1}`,
       type: "technical",
-      prompt: docQuestion?.prompt || generated[index] || skillQuestion(skill, role, index),
-      ...(
-        docQuestion ||
-        questionSource(generated[index] ? "job_description" : "resume")
-      )
+      prompt: docQuestion?.prompt || skillQuestion(skill, role, index),
+      ...(docQuestion || questionSource("job_description"))
     });
   }
 
@@ -214,14 +208,17 @@ function baseQuestions({ material, role, difficulty, language, parsedResume, job
     });
   }
 
-  for (let index = 0; index < (target.coding || 0); index += 1) {
+  // Every interview must include at least one coding question.
+  const codingCount = Math.max(1, target.coding || 0);
+  for (let index = 0; index < codingCount; index += 1) {
     const skill = primarySkills[(technicalCount + index) % primarySkills.length];
+    const codingLanguage = codingLanguages[index % codingLanguages.length];
     questions.push({
       id: `coding-${index + 1}`,
       type: "coding",
-      prompt: codingTask(skill, role, language, index),
-      coding_task: codingTask(skill, role, language, index),
-      language,
+      prompt: codingTask(skill, role, codingLanguage, index),
+      coding_task: codingTask(skill, role, codingLanguage, index),
+      language: codingLanguage,
       ...questionSource("job_description")
     });
   }
@@ -456,14 +453,19 @@ export async function startInterview(user, applicationId, payload) {
   }
 
   const difficulty = normalizeDifficulty(workflow.interview_difficulty || workflow.context?.interviewDifficulty || "standard");
-  const preferredLanguage = payload.preferred_language || workflow.context?.preferredLanguage || loadSpec("interview/coding-rules.json").default_language;
+  const preferredLanguages = uniqueValues(
+    workflow.context?.preferredLanguages || workflow.context?.interviewSkills || [workflow.context?.preferredLanguage]
+  );
+  const preferredLanguage = preferredLanguages[0] || loadSpec("interview/coding-rules.json").default_language;
+  const selectedSkills = uniqueValues(workflow.context?.interviewSkills || preferredLanguages);
   const role = candidate.job_id?.title || workflow.context?.hiringSpec?.role || "Candidate";
   const retrieval = await retrieveInterviewContext({ workflow, candidate, job: candidate.job_id, difficulty });
   const questions = baseQuestions({
-    material: workflow.context?.interview,
     role,
     difficulty,
     language: preferredLanguage,
+    preferredLanguages,
+    selectedSkills,
     parsedResume: workflow.context?.parsedResume || candidate.parsed_resume_json,
     job: candidate.job_id,
     retrievedChunks: retrieval.chunks,
@@ -495,6 +497,7 @@ export async function startInterview(user, applicationId, payload) {
       $set: {
         difficulty,
         preferred_language: preferredLanguage,
+        preferred_languages: preferredLanguages,
         status: "in_progress",
         started_at: new Date()
       }
