@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "../../../../components/ui/Button.js";
 import { PageLoader } from "../../../../components/ui/PageLoader.js";
+import { ErrorState } from "../../../../components/ui/ErrorState.js";
 import { Textarea } from "../../../../components/ui/Textarea.js";
 import { api } from "../../../../lib/api.js";
 import { formatDateTime, interviewInfo, toneClasses } from "../interviewHelpers.js";
@@ -60,6 +61,15 @@ export default function CandidateInterviewQuestionsPage() {
   const chunksRef = useRef([]);
   const startedAtRef = useRef(0);
 
+  async function load() {
+    setError("");
+    try {
+      setData(await api("/candidate/notifications"));
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  }
+
   useEffect(() => {
     setNow(Date.now());
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
@@ -67,9 +77,7 @@ export default function CandidateInterviewQuestionsPage() {
   }, []);
 
   useEffect(() => {
-    api("/candidate/notifications")
-      .then(setData)
-      .catch((err) => setError(err.message));
+    load();
   }, []);
 
   useEffect(() => () => {
@@ -279,7 +287,7 @@ export default function CandidateInterviewQuestionsPage() {
       </div>
 
       {!data && !error && <PageLoader label="Loading questions..." className="min-h-80" />}
-      {error && <p className="mt-6 rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      {error && <ErrorState error={error} onRetry={load} title="Unable to load interview questions" />}
 
       {data && !item && (
         <div className="mt-6 rounded-md border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-600">

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "../../../components/ui/Button.js";
 import { Input } from "../../../components/ui/Input.js";
 import { PageLoader } from "../../../components/ui/PageLoader.js";
+import { ErrorState } from "../../../components/ui/ErrorState.js";
 import { api } from "../../../lib/api.js";
 
 const statusOptions = ["submitted", "shortlist", "rejected", "hold", "hired"];
@@ -16,12 +17,15 @@ export default function CandidatesPage() {
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
   async function load() {
+    setLoading(true);
+    setError("");
     try {
       setCandidates(await api("/candidates"));
     } catch (error) {
-      toast.error(error.message);
+      setError(error.message);
     } finally {
       setLoading(false);
     }
@@ -59,7 +63,7 @@ export default function CandidatesPage() {
       setEditing(null);
       await load();
     } catch (error) {
-      toast.error(error.message);
+      toast.error(error.message || "Unable to update the candidate. Please try again.");
     } finally {
       setSaving(false);
     }
@@ -79,6 +83,7 @@ export default function CandidatesPage() {
   });
 
   if (loading) return <PageLoader label="Loading candidates..." />;
+  if (error) return <ErrorState error={error} onRetry={load} title="Unable to load candidates" />;
 
   return (
     <section>

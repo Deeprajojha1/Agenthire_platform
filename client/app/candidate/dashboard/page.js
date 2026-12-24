@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { Bell, ChevronRight, Search, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { BarChart, DonutChart } from "../../../components/analytics/Charts.js";
 import { Button } from "../../../components/ui/Button.js";
 import { Input } from "../../../components/ui/Input.js";
 import { PageLoader } from "../../../components/ui/PageLoader.js";
+import { ErrorState } from "../../../components/ui/ErrorState.js";
 import { api } from "../../../lib/api.js";
 
 function formatDate(value) {
@@ -30,16 +32,34 @@ function resultCount(data) {
   return data?.applications?.length || 0;
 }
 
+function countBy(items, key) {
+  return Object.entries(items.reduce((counts, item) => {
+    const value = item[key] || "pending";
+    counts[value] = (counts[value] || 0) + 1;
+    return counts;
+  }, {})).map(([label, value]) => ({ label, value }));
+}
+
 export default function CandidateDashboardPage() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
   const metricCards = [
     ["Current Step", "current_step", "from-teal-50 to-cyan-50 border-teal-100 text-teal-700"],
     ["Workflow", "workflow_status", "from-indigo-50 to-violet-50 border-indigo-100 text-indigo-700"],
     ["Match Score", "match_score", "from-amber-50 to-orange-50 border-amber-100 text-amber-700"]
   ];
+  const applications = data?.applications || [];
+  const scoredApplications = applications.filter((application) => typeof application.match_score === "number");
+  const averageMatchScore = scoredApplications.length ? Math.round(scoredApplications.reduce((sum, application) => sum + application.match_score, 0) / scoredApplications.length) : null;
+
+  function retry() {
+    setData(null);
+    setError("");
+    setRefreshKey((current) => current + 1);
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -60,10 +80,10 @@ export default function CandidateDashboardPage() {
       window.clearTimeout(timeout);
       controller.abort();
     };
-  }, [search]);
+  }, [search, refreshKey]);
 
   return (
-    <section className="flex h-[calc(100vh-5.5rem)] flex-col overflow-hidden md:h-[calc(100vh-8rem)]">
+    <section className="flex min-h-[calc(100vh-5.5rem)] flex-col md:min-h-[calc(100vh-8rem)]">
       <div className="shrink-0 rounded-xl border border-teal-100 bg-gradient-to-r from-white/95 via-teal-50/95 to-indigo-50/95 p-4 shadow-sm backdrop-blur sm:p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -100,9 +120,20 @@ export default function CandidateDashboardPage() {
       </div>
 
       {!data && !error && <PageLoader label="Loading applications..." className="min-h-0 flex-1" />}
-      {error && <p className="mt-6 rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      {error && <ErrorState error={error} onRetry={retry} title="Unable to load applications" className="flex-1" />}
 
       {data && (
+        <>
+          <section className="mt-4 grid gap-4 lg:grid-cols-[1.05fr_0.95fr] sm:mt-6">
+            <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+              <div className="mb-4 flex items-start justify-between gap-3"><div><p className="text-sm font-semibold text-slate-950">Application status</p><p className="text-xs text-slate-500">A clear view of your application outcomes.</p></div><span className="rounded-full bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-700">{applications.length} total</span></div>
+              <DonutChart data={countBy(applications, "status")} centerLabel="applications" />
+            </article>
+            <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+              <div className="mb-4"><p className="text-sm font-semibold text-slate-950">Your progress</p><p className="text-xs text-slate-500">{averageMatchScore === null ? "Match score will appear after screening." : `Average match score: ${averageMatchScore}%`}</p></div>
+              <BarChart data={countBy(applications, "current_step")} valueLabel="applications" />
+            </article>
+          </section>
         <div className="mt-4 min-h-0 flex-1 sm:mt-6">
           <section className={`flex h-full min-h-0 flex-col ${data.applications.length === 0 ? "items-center justify-center" : "rounded-xl border border-teal-100 bg-white/85 p-3 shadow-sm ring-1 ring-white/70 sm:p-4"}`}>
             {data.applications.length > 0 && (
@@ -155,6 +186,7 @@ export default function CandidateDashboardPage() {
           </section>
 
         </div>
+        </>
       )}
     </section>
   );

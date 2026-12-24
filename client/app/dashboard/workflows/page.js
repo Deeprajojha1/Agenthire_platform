@@ -7,6 +7,7 @@ import WorkflowGraph from "../../../components/WorkflowGraph.js";
 import { Button } from "../../../components/ui/Button.js";
 import { Input } from "../../../components/ui/Input.js";
 import { PageLoader } from "../../../components/ui/PageLoader.js";
+import { ErrorState } from "../../../components/ui/ErrorState.js";
 import { api } from "../../../lib/api.js";
 
 function toDateTimeLocalValue(date) {
@@ -126,7 +127,7 @@ export default function WorkflowsPage() {
       await load();
       return true;
     } catch (error) {
-      toast.error(error.message);
+      toast.error(error.message || "Unable to update the workflow. Please try again.");
       return false;
     }
   }
@@ -209,7 +210,7 @@ export default function WorkflowsPage() {
       toast.success("Retry started");
       await load();
     } catch (error) {
-      toast.error(error.message);
+      toast.error(error.message || "Unable to retry the workflow. Please try again.");
     }
   }
 
@@ -229,7 +230,7 @@ export default function WorkflowsPage() {
       setReviewNote("");
       await load();
     } catch (error) {
-      toast.error(error.message);
+      toast.error(error.message || "Unable to save the recruiter decision. Please try again.");
     } finally {
       setReviewing(false);
     }
@@ -250,7 +251,7 @@ export default function WorkflowsPage() {
       setConfirmAction(null);
       await load();
     } catch (error) {
-      toast.error(error.message);
+      toast.error(error.message || "Unable to update workflows. Please try again.");
     } finally {
       setDeleting(false);
     }
@@ -294,11 +295,7 @@ export default function WorkflowsPage() {
       <div className={`mt-6 ${isLoading || workflows.length === 0 ? "flex min-h-[calc(100vh-14rem)] items-center justify-center" : "grid gap-4 lg:grid-cols-[360px_1fr]"}`}>
         <div className={isLoading || workflows.length === 0 ? "w-full max-w-md" : "space-y-3"}>
           {isLoading && <PageLoader label="Loading workflows..." className="min-h-0 rounded-md border border-slate-200 bg-white p-6 shadow-sm" />}
-          {loadError && !isLoading && (
-            <div className="rounded-md border border-red-200 bg-red-50 p-6 text-sm text-red-700">
-              {loadError}
-            </div>
-          )}
+          {loadError && !isLoading && <ErrorState error={loadError} onRetry={load} title="Unable to load workflows" className="min-h-[24rem]" />}
           {workflows.map((workflow) => (
             <div key={workflow._id} className={`rounded-md border bg-white p-4 text-sm ${active?._id === workflow._id ? "border-teal-300 shadow-sm" : "border-slate-200"}`}>
               <button onClick={() => selectWorkflow(workflow)} className="w-full text-left">

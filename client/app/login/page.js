@@ -11,6 +11,7 @@ import { Button } from "../../components/ui/Button.js";
 import { Input } from "../../components/ui/Input.js";
 import { InlineLoader, PageLoader } from "../../components/ui/PageLoader.js";
 import { getAuthRoleFallback, rememberAuthRole } from "../../lib/authRole.js";
+import { getErrorMessage } from "../../lib/api.js";
 import { candidateLogin, login } from "../../store/auth/authSlice.js";
 import { useAppDispatch } from "../../store/hooks.js";
 
@@ -57,7 +58,7 @@ export default function LoginPage() {
       router.replace("/dashboard");
     } catch (err) {
       setError(err.message);
-      toast.error(err.message);
+      toast.error(getErrorMessage(err, "Unable to sign in. Please try again."));
       setLoading(false);
     }
   }

@@ -6,6 +6,7 @@ import ApplicationForm from "../../../components/jobs/ApplicationForm.js";
 import { Button } from "../../../components/ui/Button.js";
 import { Input } from "../../../components/ui/Input.js";
 import { PageLoader } from "../../../components/ui/PageLoader.js";
+import { ErrorState } from "../../../components/ui/ErrorState.js";
 import { api } from "../../../lib/api.js";
 
 function formatDate(value) {
@@ -20,6 +21,13 @@ export default function CandidateJobsPage() {
   const [loading, setLoading] = useState(false);
   const [applyingJob, setApplyingJob] = useState(null);
   const [submittedJobs, setSubmittedJobs] = useState(new Set());
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  function retry() {
+    setData(null);
+    setError("");
+    setRefreshKey((current) => current + 1);
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -40,7 +48,7 @@ export default function CandidateJobsPage() {
       window.clearTimeout(timeout);
       controller.abort();
     };
-  }, [search]);
+  }, [search, refreshKey]);
 
   return (
     <section className="flex h-[calc(100vh-5.5rem)] flex-col overflow-hidden md:h-[calc(100vh-8rem)]">
@@ -78,7 +86,7 @@ export default function CandidateJobsPage() {
       </div>
 
       {!data && !error && <PageLoader label="Loading jobs..." className="min-h-0 flex-1" />}
-      {error && <p className="mt-6 rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      {error && <ErrorState error={error} onRetry={retry} title="Unable to load jobs" className="flex-1" />}
 
       {data && (
         <div className={`mt-4 min-h-0 flex-1 ${data.jobs.length === 0 ? "flex items-center justify-center" : "overflow-y-auto pr-1 sm:mt-6 sm:pr-2"}`}>

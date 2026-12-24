@@ -16,16 +16,18 @@ const features = [
 ];
 
 const stats = [
-  { label: "Faster screening", value: "10x" },
-  { label: "Higher accuracy", value: "99%" },
-  { label: "Human approved", value: "100%" }
+  { label: "Workflow steps", value: "12" },
+  { label: "Recruiter checkpoints", value: "2" },
+  { label: "Candidate portal", value: "1" }
 ];
 
 const workflowSteps = [
-  { number: 1, title: "Resume Parser", description: "Extract candidate information automatically" },
-  { number: 2, title: "Matching Agent", description: "Match against job requirements" },
-  { number: 3, title: "Human Approval", description: "Review and approve decisions" },
-  { number: 4, title: "Email Agent", description: "Send automated communications" }
+  { number: 1, title: "Apply & parse resume", description: "Candidate applies; resume details are extracted." },
+  { number: 2, title: "Screen & shortlist", description: "Embedding, matching, and score-based shortlisting run together." },
+  { number: 3, title: "Recruiter approval", description: "A recruiter reviews the shortlist before an interview is scheduled." },
+  { number: 4, title: "Schedule & generate interview", description: "The system creates interview questions, a coding task, and candidate communication." },
+  { number: 5, title: "Candidate completes interview", description: "The candidate answers technical, coding, and optional voice questions." },
+  { number: 6, title: "Evaluate & final review", description: "Evaluation is prepared and the recruiter makes the final decision." }
 ];
 
 export default function Home() {
@@ -106,8 +108,8 @@ export default function Home() {
                 <div className="absolute inset-0 bg-gradient-to-r from-teal-500/20 to-blue-500/20 rounded-2xl blur-xl"></div>
                 <div className="relative rounded-2xl border border-slate-700/50 bg-gradient-to-b from-slate-800/50 to-slate-900/50 p-8 backdrop-blur-sm">
                   <div className="mb-6">
-                    <p className="text-sm font-semibold text-teal-400 uppercase tracking-wider mb-4">Live Workflow</p>
-                    <h3 className="text-xl font-bold text-white">Intelligent Hiring Pipeline</h3>
+                    <p className="text-sm font-semibold text-teal-400 uppercase tracking-wider mb-4">Workflow overview</p>
+                    <h3 className="text-xl font-bold text-white">End-to-end hiring pipeline</h3>
                   </div>
 
                   <div className="space-y-4">
@@ -129,12 +131,12 @@ export default function Home() {
                     ))}
                   </div>
 
-                  <div className="mt-8 pt-6 border-t border-slate-700/30">
+                  <div className="mt-6 pt-5 border-t border-slate-700/30">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-slate-400">Execution Status</span>
+                      <span className="text-slate-400">Built-in control</span>
                       <span className="flex items-center gap-2 text-teal-400">
-                        <span className="w-2 h-2 rounded-full bg-teal-400 animate-pulse"></span>
-                        Active
+                        <span className="w-2 h-2 rounded-full bg-teal-400"></span>
+                        Recruiter approval required
                       </span>
                     </div>
                   </div>

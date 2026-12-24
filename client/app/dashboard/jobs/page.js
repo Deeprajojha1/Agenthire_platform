@@ -8,6 +8,7 @@ import { JobForm } from "../../../components/jobs/JobForm.js";
 import { Button } from "../../../components/ui/Button.js";
 import { Input } from "../../../components/ui/Input.js";
 import { PageLoader } from "../../../components/ui/PageLoader.js";
+import { ErrorState } from "../../../components/ui/ErrorState.js";
 import { api } from "../../../lib/api.js";
 
 function formatDate(value) {
@@ -22,11 +23,22 @@ export default function JobsPage() {
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  const [error, setError] = useState("");
+
+  async function load() {
+    setLoading(true);
+    setError("");
+    try {
+      setJobs(await api("/jobs"));
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   useEffect(() => {
-    api("/jobs")
-      .then(setJobs)
-      .catch((error) => toast.error(error.message))
-      .finally(() => setLoading(false));
+    load();
   }, []);
   function fallbackCopy(text) {
     const textarea = document.createElement("textarea");
@@ -73,7 +85,7 @@ export default function JobsPage() {
       setCreateOpen(false);
       toast.success("Job created");
     } catch (error) {
-      toast.error(error.message);
+      toast.error(error.message || "Unable to create the job. Please try again.");
     } finally {
       setCreating(false);
     }
@@ -92,6 +104,7 @@ export default function JobsPage() {
     ].filter(Boolean).some((value) => value.toLowerCase().includes(normalizedQuery));
   });
   if (loading) return <PageLoader label="Loading jobs..." />;
+  if (error) return <ErrorState error={error} onRetry={load} title="Unable to load jobs" />;
   return (
     <section className="flex h-[calc(100vh-5.5rem)] flex-col overflow-hidden md:h-[calc(100vh-8rem)]">
       <div className="shrink-0 rounded-xl border border-teal-100 bg-gradient-to-r from-white/95 via-teal-50/95 to-indigo-50/95 p-4 shadow-sm ring-1 ring-white/70 sm:p-5">

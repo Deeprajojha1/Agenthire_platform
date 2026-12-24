@@ -7,6 +7,7 @@ import { io } from "socket.io-client";
 import { toast } from "sonner";
 import { Button } from "../../../../components/ui/Button.js";
 import { PageLoader } from "../../../../components/ui/PageLoader.js";
+import { ErrorState } from "../../../../components/ui/ErrorState.js";
 import { api, getToken, SOCKET_URL } from "../../../../lib/api.js";
 
 function formatDate(value) {
@@ -38,11 +39,16 @@ export default function CandidateApplicationPage() {
 
   const loadApplication = useCallback(async () => {
     if (!applicationId) return;
-    setData(await api(`/candidate/applications/${applicationId}`));
+    setError("");
+    try {
+      setData(await api(`/candidate/applications/${applicationId}`));
+    } catch (requestError) {
+      setError(requestError.message);
+    }
   }, [applicationId]);
 
   useEffect(() => {
-    loadApplication().catch((err) => setError(err.message));
+    loadApplication();
   }, [loadApplication]);
 
   useEffect(() => {
@@ -54,7 +60,7 @@ export default function CandidateApplicationPage() {
     socket.emit("application:subscribe", applicationId);
     socket.on("workflow:update", (event) => {
       toast.info(event.message || "Application updated");
-      loadApplication().catch((err) => setError(err.message));
+      loadApplication();
     });
 
     return () => socket.disconnect();
@@ -66,7 +72,7 @@ export default function CandidateApplicationPage() {
   return (
     <>
       {!data && !error && <PageLoader label="Loading application..." className="min-h-80" />}
-      {error && <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      {error && <ErrorState error={error} onRetry={loadApplication} title="Unable to load this application" />}
 
       {application && (
         <div className="space-y-6">

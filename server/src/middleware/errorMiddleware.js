@@ -5,8 +5,11 @@ export function notFound(req, res) {
 }
 
 export function errorHandler(err, req, res, next) {
-  const status = err.statusCode || 500;
-  const message = status === 500 ? "Internal server error" : err.message;
+  const isDuplicateEmail = err?.code === 11000 && err?.keyPattern?.email;
+  const status = isDuplicateEmail ? 409 : err.statusCode || 500;
+  const message = isDuplicateEmail
+    ? "An account already exists with this email. Please sign in instead."
+    : status === 500 ? "Internal server error" : err.message;
   if (status === 500) {
     console.error(JSON.stringify({ message: err.message, stack: err.stack, timestamp: new Date().toISOString() }));
   }

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button } from "../../../components/ui/Button.js";
 import { PageLoader } from "../../../components/ui/PageLoader.js";
+import { ErrorState } from "../../../components/ui/ErrorState.js";
 import { api } from "../../../lib/api.js";
 import { formatDateTime, interviewInfo, toneClasses } from "./interviewHelpers.js";
 
@@ -19,10 +20,17 @@ export default function CandidateInterviewsPage() {
     return () => window.clearInterval(timer);
   }, []);
 
+  async function load() {
+    setError("");
+    try {
+      setData(await api("/candidate/notifications"));
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  }
+
   useEffect(() => {
-    api("/candidate/notifications")
-      .then(setData)
-      .catch((err) => setError(err.message));
+    load();
   }, []);
 
   const applications = data?.applications || [];
@@ -35,7 +43,7 @@ export default function CandidateInterviewsPage() {
       </div>
 
       {!data && !error && <PageLoader label="Loading interviews..." className="min-h-0 flex-1" />}
-      {error && <p className="mt-6 rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      {error && <ErrorState error={error} onRetry={load} title="Unable to load interviews" className="flex-1" />}
 
       {data && (
         <div className={`mt-4 min-h-0 flex-1 ${applications.length === 0 ? "flex items-center justify-center" : "space-y-4 overflow-y-auto pr-1 sm:mt-6 sm:pr-2"}`}>

@@ -13,6 +13,15 @@ body {
   min-height: 100vh;
 }
 
+/* Keep Sonner notifications readable even when a page uses a dark theme. */
+[data-sonner-toast][data-styled="true"] [data-title] {
+  color: inherit;
+}
+
+[data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-title] {
+  color: #b91c1c;
+}
+
 .react-flow__node {
   border-radius: 8px;
 }

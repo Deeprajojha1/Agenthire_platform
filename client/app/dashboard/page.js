@@ -2,27 +2,36 @@
 
 import Link from "next/link";
 import { BriefcaseBusiness, CheckCircle2, GitBranch, RefreshCcw, Search, Users } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { StatCard } from "../../components/StatCard.js";
 import { Button } from "../../components/ui/Button.js";
 import { Input } from "../../components/ui/Input.js";
 import { PageLoader } from "../../components/ui/PageLoader.js";
+import { ErrorState } from "../../components/ui/ErrorState.js";
 import { api } from "../../lib/api.js";
 
 export default function DashboardPage() {
   const [data, setData] = useState(null);
   const [query, setQuery] = useState("");
   const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState("");
+  const hasShownLoadError = useRef(false);
 
   async function load(showToast = false) {
     setRefreshing(true);
+    setError("");
     try {
       const [analytics, jobs, workflows] = await Promise.all([api("/analytics"), api("/jobs"), api("/workflow")]);
       setData({ analytics, jobs, workflows });
       if (showToast) toast.success("Dashboard refreshed");
-    } catch (error) {
-      toast.error(error.message);
+    } catch (requestError) {
+      const message = requestError.message || "Unable to load the dashboard. Please try again.";
+      setError(message);
+      if (!hasShownLoadError.current) {
+        hasShownLoadError.current = true;
+        toast.error(message);
+      }
     } finally {
       setRefreshing(false);
     }
@@ -30,7 +39,8 @@ export default function DashboardPage() {
 
   useEffect(() => { load(); }, []);
 
-  if (!data) return <PageLoader label="Loading dashboard..." />;
+  if (!data && !error) return <PageLoader label="Loading dashboard..." />;
+  if (!data && error) return <ErrorState error={error} onRetry={load} title="Unable to load recruiter dashboard" />;
 
   const normalizedQuery = query.trim().toLowerCase();
   const filteredWorkflows = data.workflows.workflows.filter((workflow) => {

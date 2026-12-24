@@ -40,10 +40,16 @@ function notifySessionExpired() {
   window.dispatchEvent(new CustomEvent("agenthire:session-expired"));
 }
 
-function errorMessage(error, fallback = "Request failed. Please try again.") {
-  if (typeof error === "string") return error;
-  if (error?.message) return error.message;
-  if (error?.type === "error") return "Network request failed. Please check that the server is running.";
+export function getErrorMessage(error, fallback = "Something went wrong. Please try again.") {
+  const message = typeof error === "string" ? error : error?.message;
+  const normalized = typeof message === "string" ? message.trim().toLowerCase() : "";
+  if (normalized === "request failed" || normalized === "failed to fetch" || normalized === "networkerror when attempting to fetch resource.") {
+    return "We could not connect to the server. Check your internet connection and try again.";
+  }
+  if (normalized === "invalid request body") return "Please review the form details and try again.";
+  if (normalized === "route not found") return "This page is currently unavailable. Please try again later.";
+  if (typeof message === "string" && message.trim()) return message.trim();
+  if (error?.type === "error") return "We could not connect to the server. Check your internet connection and try again.";
   return fallback;
 }
 
@@ -56,11 +62,13 @@ export async function api(path, options = {}) {
   try {
     response = await fetch(`${API_URL}${path}`, { ...options, headers });
   } catch (error) {
-    throw new Error(errorMessage(error, "Network request failed. Please check that the server is running."));
+    throw new Error(getErrorMessage(error, "We could not connect to the server. Check your internet connection and try again."));
   }
   const json = await response.json().catch(() => ({ success: false, error: { message: "Request failed" } }));
   if (!response.ok || !json.success) {
-    const message = errorMessage(json.error?.message || json.error, "Request failed");
+    const message = getErrorMessage(json.error?.message || json.error, response.status >= 500
+      ? "The server could not complete your request. Please try again shortly."
+      : "We could not complete your request. Please try again.");
     if (isSessionError(response, message)) {
       clearToken();
       notifySessionExpired();

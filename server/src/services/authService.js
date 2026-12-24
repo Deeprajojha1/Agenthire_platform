@@ -15,7 +15,7 @@ export async function signup(payload) {
   const email = normalizeEmail(payload.email);
   const existing = await User.findOne({ email });
   if (existing) {
-    const error = new Error("Email already registered");
+    const error = new Error("An account already exists with this email. Please sign in instead.");
     error.statusCode = 409;
     throw error;
   }

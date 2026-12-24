@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "../../../components/ui/Button.js";
 import { PageLoader } from "../../../components/ui/PageLoader.js";
+import { ErrorState } from "../../../components/ui/ErrorState.js";
 import { api } from "../../../lib/api.js";
 
 function formatDate(value) {
@@ -77,6 +78,7 @@ export default function CandidateNotificationsPage() {
 
   async function load() {
     try {
+      setError("");
       const nextData = await api("/candidate/notifications");
       setData(nextData);
       setActiveApplicationId((current) => current || nextData.applications?.[0]?.application?.id || "");
@@ -110,7 +112,7 @@ export default function CandidateNotificationsPage() {
       </div>
 
       {!data && !error && <PageLoader label="Loading notifications..." className="min-h-0 flex-1" />}
-      {error && <p className="mt-6 rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      {error && <ErrorState error={error} onRetry={load} title="Unable to load notifications" className="flex-1" />}
 
       {data && (
         <div className={`mt-4 min-h-0 flex-1 ${activeApplication ? "overflow-y-auto pr-1 sm:mt-6 sm:pr-2" : "flex items-center justify-center"}`}>

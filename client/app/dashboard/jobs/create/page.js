@@ -20,7 +20,7 @@ export default function CreateJobPage() {
       toast.success("Job created");
       router.push("/dashboard/jobs");
     } catch (error) {
-      toast.error(error.message);
+      toast.error(error.message || "Unable to create the job. Please try again.");
     } finally {
       setLoading(false);
     }

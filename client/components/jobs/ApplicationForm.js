@@ -39,7 +39,7 @@ export default function ApplicationForm({ jobId, job: initialJob, compact = fals
       setJob(initialJob);
       return;
     }
-    api(`/jobs/${jobId}`).then(setJob).catch((error) => toast.error(error.message));
+    api(`/jobs/${jobId}`).then(setJob).catch((error) => toast.error(error.message || "Unable to load the job. Please try again."));
   }, [initialJob, jobId]);
 
   useEffect(() => {
@@ -73,7 +73,7 @@ export default function ApplicationForm({ jobId, job: initialJob, compact = fals
         setDuplicateMessage("You have already applied for this job with this email.");
       }
     } catch (error) {
-      toast.error(error.message);
+      toast.error(error.message || "Unable to check the application. Please try again.");
     } finally {
       setCheckingEmail(false);
     }
@@ -97,7 +97,7 @@ export default function ApplicationForm({ jobId, job: initialJob, compact = fals
       if (err.message.toLowerCase().includes("already applied")) {
         setDuplicateMessage(err.message);
       }
-      toast.error(err.message);
+      toast.error(err.message || "Unable to submit the application. Please try again.");
     }
   }
 
