@@ -389,7 +389,11 @@ export default function WorkflowsPage() {
               {active.current_state === "recruiter_review" && active.status === "waiting_approval" && (
                 <div className="mt-4 rounded-md border border-teal-200 bg-teal-50 p-4">
                   <h2 className="text-sm font-semibold text-teal-950">Recruiter Review Required</h2>
-                  <p className="mt-1 text-sm text-teal-800">Verify the interview result, then choose the next action to complete the workflow.</p>
+                  <p className="mt-1 text-sm text-teal-800">
+                    {active.interview?.status === "no_show"
+                      ? "The candidate did not join the interview. A no-show evaluation is ready for your decision."
+                      : "Verify the interview result, then choose the next action to complete the workflow."}
+                  </p>
                 </div>
               )}
               <div className="mt-4 flex flex-wrap gap-2">
@@ -415,6 +419,11 @@ export default function WorkflowsPage() {
                       <p className="mt-1 font-semibold text-slate-950">{active.interview.recommendation || "Pending"}</p>
                     </div>
                   </div>
+                  {active.interview.status === "no_show" && (
+                    <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                      <span className="font-semibold">Candidate did not participate.</span> The interview window ended without an attempt, so the system recorded a no-show result with a score of 0.
+                    </div>
+                  )}
                   {active.interview.answers?.length > 0 && (
                     <div className="mt-4 space-y-2">
                       <p className="text-xs font-medium uppercase text-slate-500">Transcript And Code</p>
@@ -457,7 +466,11 @@ export default function WorkflowsPage() {
                   {active.current_state === "recruiter_review" && active.status === "waiting_approval" && (
                     <div className="mt-4 rounded-md border border-teal-200 bg-white p-4">
                       <h4 className="font-semibold text-slate-950">Verify Result And Continue</h4>
-                      <p className="mt-1 text-sm text-slate-600">Auto evaluation policy checks score, recommendation, transcript, and code submission before final recruiter action.</p>
+                      <p className="mt-1 text-sm text-slate-600">
+                        {active.interview.status === "no_show"
+                          ? "This no-show result is ready for a recruiter decision."
+                          : "Auto evaluation policy checks score, recommendation, transcript, and code submission before final recruiter action."}
+                      </p>
                       <textarea
                         value={reviewNote}
                         onChange={(event) => setReviewNote(event.target.value)}

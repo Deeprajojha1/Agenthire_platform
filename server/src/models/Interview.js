@@ -48,7 +48,7 @@ const interviewSchema = new mongoose.Schema(
     difficulty: { type: String, enum: ["starter", "standard", "advanced", "expert"], default: "standard" },
     preferred_language: { type: String, default: "javascript" },
     preferred_languages: { type: [String], default: [] },
-    status: { type: String, enum: ["scheduled", "ready", "in_progress", "completed"], default: "scheduled" },
+    status: { type: String, enum: ["scheduled", "ready", "in_progress", "completed", "no_show"], default: "scheduled" },
     scheduled_at: Date,
     ends_at: Date,
     started_at: Date,

@@ -108,7 +108,10 @@ function persistedContext(context) {
     interviewDifficulty: context.interviewDifficulty,
     interviewTechnicalQuestionCount: context.interviewTechnicalQuestionCount,
     interviewQuestionCount: context.interviewQuestionCount,
+    interviewSkills: context.interviewSkills,
+    preferredLanguages: context.preferredLanguages,
     preferredLanguage: context.preferredLanguage,
+    interviewNoShow: context.interviewNoShow,
     interviewDocuments: context.interviewDocuments,
     email: context.email,
     finalEmail: context.finalEmail

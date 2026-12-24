@@ -116,6 +116,98 @@ export async function approveWorkflow(workflowId, approved, options = {}) {
   return runHiringWorkflow(workflow._id, { approved: true });
 }
 
+function noShowEvaluation() {
+  return {
+    dimensions: {
+      communication: 0,
+      technical_skill: 0,
+      problem_solving: 0,
+      coding_ability: 0,
+      confidence: 0,
+      role_fit: 0
+    },
+    overallScore: 0,
+    recommendation: "Reject",
+    questionScores: [],
+    strengths: [],
+    weaknesses: ["Candidate did not start the interview during the scheduled window."],
+    riskAreas: ["no_show"],
+    provider: "no-show-policy",
+    policy: {
+      no_show: true,
+      scoring: "no_interview_attempt"
+    }
+  };
+}
+
+function interviewWindowEnded(workflow) {
+  const endsAt = workflow.interview_ends_at || workflow.context?.interviewEndsAt;
+  return Boolean(endsAt && new Date(endsAt).getTime() <= Date.now());
+}
+
+async function finalizeNoShowInterview(workflow) {
+  if (workflow.approval_status !== "approved" || !interviewWindowEnded(workflow)) return false;
+  if (["recruiter_review", "final_email_agent", "completed"].includes(workflow.current_state)) return false;
+
+  const existingInterview = await Interview.findOne({ workflow_id: workflow._id });
+  // A started session is handled by the normal completion flow. A no-show is
+  // specifically an interview window with no session at all.
+  if (existingInterview) return false;
+
+  const evaluation = noShowEvaluation();
+  const interview = await Interview.create({
+    candidate_id: workflow.candidate_id,
+    job_id: workflow.job_id,
+    workflow_id: workflow._id,
+    scheduled_at: workflow.interview_scheduled_at || workflow.context?.interviewScheduledAt || null,
+    ends_at: workflow.interview_ends_at || workflow.context?.interviewEndsAt || null,
+    role: workflow.context?.hiringSpec?.role || "Interview",
+    difficulty: workflow.interview_difficulty || workflow.context?.interviewDifficulty || "standard",
+    preferred_language: workflow.context?.preferredLanguage || "javascript",
+    preferred_languages: workflow.context?.preferredLanguages || [],
+    status: "no_show",
+    completed_at: new Date(),
+    questions: [],
+    answers: [],
+    evaluation,
+    overall_score: 0,
+    recommendation: "Reject"
+  });
+
+  workflow.context = {
+    ...workflow.context,
+    interviewNoShow: true,
+    interviewSession: {
+      _id: interview._id,
+      status: "no_show",
+      overall_score: 0,
+      recommendation: "Reject",
+      completed_at: interview.completed_at
+    },
+    interviewEvaluation: evaluation
+  };
+  await workflow.save();
+
+  const candidate = await Candidate.findById(workflow.candidate_id);
+  if (candidate) {
+    candidate.status = "no_show";
+    await candidate.save();
+    await publishCandidateEvent({ candidateId: candidate._id, workflowId: workflow._id, event: "interview_no_show" });
+  }
+  await runHiringWorkflow(workflow._id, { approved: true, interviewCompleted: true });
+  return true;
+}
+
+export async function reconcileOverdueNoShowInterviews(workflows = null) {
+  const pendingWorkflows = workflows || await Workflow.find({
+    approval_status: "approved",
+    current_state: { $in: ["ai_interview_engine", "evaluation_agent"] }
+  });
+  for (const workflow of pendingWorkflows) {
+    await finalizeNoShowInterview(workflow);
+  }
+}
+
 function verifyInterviewForDecision(interview) {
   const policy = loadSpec("interview/auto-evaluation-policy.json");
   const transcriptFound = interview.answers?.some((answer) => answer.clean_transcript || answer.manual_text);
@@ -123,16 +215,17 @@ function verifyInterviewForDecision(interview) {
   return {
     verified: Boolean(
       interview &&
-      interview.status === "completed" &&
+      ["completed", "no_show"].includes(interview.status) &&
       typeof interview.overall_score === "number" &&
       interview.recommendation &&
-      transcriptFound
+      (transcriptFound || interview.evaluation?.policy?.no_show === true)
     ),
     policy,
     checks: {
       overall_score: typeof interview?.overall_score === "number",
       recommendation: Boolean(interview?.recommendation),
       transcript: Boolean(transcriptFound),
+      no_show: interview?.evaluation?.policy?.no_show === true,
       code_submission: Boolean(codeFound)
     }
   };
@@ -192,11 +285,14 @@ export async function recruiterReview(workflowId, decision, options = {}) {
 }
 
 export async function getWorkflow(id) {
-  const workflow = await Workflow.findById(id).populate("candidate_id job_id");
+  let workflow = await Workflow.findById(id).populate("candidate_id job_id");
   if (!workflow) {
     const error = new Error("Workflow not found");
     error.statusCode = 404;
     throw error;
+  }
+  if (await finalizeNoShowInterview(workflow)) {
+    workflow = await Workflow.findById(id).populate("candidate_id job_id");
   }
   const logs = await WorkflowLog.find({ workflow_id: id }).sort({ created_at: 1 });
   const interview = await Interview.findOne({ workflow_id: workflow._id }).sort({ created_at: -1 });
@@ -204,7 +300,9 @@ export async function getWorkflow(id) {
 }
 
 export async function listWorkflowSummaries() {
-  const workflows = await Workflow.find().populate("candidate_id job_id").sort({ created_at: -1 });
+  let workflows = await Workflow.find().populate("candidate_id job_id").sort({ created_at: -1 });
+  await reconcileOverdueNoShowInterviews(workflows);
+  workflows = await Workflow.find().populate("candidate_id job_id").sort({ created_at: -1 });
   const spec = loadWorkflowSpec();
   const interviews = await Interview.find({ workflow_id: { $in: workflows.map((workflow) => workflow._id) } });
   const interviewByWorkflow = new Map(interviews.map((interview) => [interview.workflow_id.toString(), interview]));

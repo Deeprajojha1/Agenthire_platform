@@ -12,7 +12,8 @@ const eventMessages = {
   interview_generated: "Interview questions generated.",
   email_sent: "Application email update sent.",
   application_rejected: "Application rejected.",
-  application_approved: "Application shortlisted."
+  application_approved: "Application shortlisted.",
+  interview_no_show: "Your interview window ended without a recorded attempt."
 };
 
 let socketServer = null;
